@@ -113,6 +113,7 @@ class TeacherController extends Controller
 
         // Nilai yang dibutuhkan di view ceremony
         $ontimeCount   = $todayAttendanceCount; // atau hitung khusus jika ada log on‑time
+        $unattendedCount = $totalTeachers - $todayAttendanceCount; // guru yang belum hadir
         $attendedCount = $todayAttendanceCount;
         // Untuk view ceremony, gunakan nama yang sama dengan yang dipakai di blade
         $ontimeCount = $todayAttendanceCount;
@@ -197,6 +198,7 @@ class TeacherController extends Controller
 
         // Nilai yang dibutuhkan di view ceremony
         $ontimeCount   = $todayAttendanceCount; // atau hitung khusus jika ada log on‑time
+        $unattendedCount = $totalTeachers - $todayAttendanceCount; // guru yang belum hadir
         $attendedCount = $todayAttendanceCount;
         // Untuk view ceremony, gunakan nama yang sama dengan yang dipakai di blade
         $ontimeCount = $todayAttendanceCount;
@@ -218,7 +220,7 @@ class TeacherController extends Controller
             'unregisteredFpCount',
             'todayAttendanceCount',
             'ceremonyStart',
-            'ceremonyEnd',
+            'unattendedCount',
             'ontimeCount',
             'attendedCount'
         ));
