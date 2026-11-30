@@ -1,0 +1,901 @@
+ini<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Page — StreamLab UI</title>
+    <meta name="description" content="Halaman error premium dengan tampilan 404, 500, 403, dan 503 dalam satu antarmuka interaktif.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================
+           DESIGN TOKENS
+        ============================================================ */
+        :root {
+            --bg-base:          #07090e;
+            --surface-card:     rgba(15, 23, 42, 0.72);
+            --surface-border:   rgba(255, 255, 255, 0.08);
+            --surface-hover:    rgba(255, 255, 255, 0.05);
+            --text-main:        #f8fafc;
+            --text-muted:       #94a3b8;
+            --text-dim:         #64748b;
+            --radius-card:      1.25rem;
+            --transition:       0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+            /* Error palette — overridden per state */
+            --err-hue:          0;
+            --err-primary:      hsl(var(--err-hue), 90%, 60%);
+            --err-glow:         hsla(var(--err-hue), 90%, 60%, 0.18);
+            --err-surface:      hsla(var(--err-hue), 70%, 18%, 0.45);
+            --err-border:       hsla(var(--err-hue), 70%, 50%, 0.22);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 2rem 1.25rem 4rem;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #particle-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.45;
+        }
+
+        .ambient-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none;
+            z-index: 0;
+            transition: background 0.6s ease;
+        }
+        .ambient-blob.a {
+            width: 560px; height: 560px;
+            top: -10%; left: -10%;
+            background: radial-gradient(circle, var(--err-glow), transparent 70%);
+        }
+        .ambient-blob.b {
+            width: 420px; height: 420px;
+            bottom: 0; right: -5%;
+            background: radial-gradient(circle, hsla(var(--err-hue), 80%, 45%, 0.12), transparent 70%);
+        }
+
+        .layout-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        /* ---- TAB BAR ---- */
+        .tab-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--surface-card);
+            border: 1px solid var(--surface-border);
+            border-radius: 9999px;
+            padding: 0.35rem;
+            backdrop-filter: blur(14px);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            flex: 1 1 auto;
+            min-width: 72px;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            letter-spacing: 0.03em;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+        .tab-btn.active {
+            background: var(--err-surface);
+            border-color: var(--err-border);
+            color: var(--err-primary);
+            box-shadow: 0 0 16px var(--err-glow);
+        }
+
+        /* ---- ERROR CARD ---- */
+        .error-card {
+            background: var(--surface-card);
+            border: 1px solid var(--err-border);
+            border-radius: var(--radius-card);
+            padding: 3.5rem 2.5rem;
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 0 1px var(--err-border), 0 25px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .error-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 10%; right: 10%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--err-primary), transparent);
+            opacity: 0.6;
+        }
+
+        /* ---- ICON ---- */
+        .icon-ring {
+            position: relative;
+            width: 96px; height: 96px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .icon-ring::before {
+            content: '';
+            position: absolute; inset: 0;
+            border-radius: 50%;
+            background: var(--err-surface);
+            border: 1.5px solid var(--err-border);
+            animation: pulse-ring 2.8s ease-in-out infinite;
+        }
+        .icon-ring::after {
+            content: '';
+            position: absolute; inset: -12px;
+            border-radius: 50%;
+            border: 1px solid var(--err-border);
+            opacity: 0.35;
+            animation: pulse-ring 2.8s ease-in-out infinite 0.5s;
+        }
+        .icon-ring svg {
+            position: relative; z-index: 1;
+            width: 42px; height: 42px;
+            color: var(--err-primary);
+            filter: drop-shadow(0 0 10px var(--err-glow));
+        }
+        @keyframes pulse-ring {
+            0%,100% { transform: scale(1); opacity: 1; }
+            50%      { transform: scale(1.06); opacity: 0.7; }
+        }
+
+        /* ---- BADGE ---- */
+        .error-code-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 9999px;
+            background: var(--err-surface);
+            border: 1px solid var(--err-border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--err-primary);
+        }
+        .error-code-label .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--err-primary);
+            animation: blink-dot 1.6s steps(1) infinite;
+        }
+        @keyframes blink-dot {
+            0%,100% { opacity: 1; }
+            50%      { opacity: 0.15; }
+        }
+
+        /* ---- HEADLINE ---- */
+        .error-headline {
+            font-size: clamp(2.4rem, 8vw, 4.5rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.05;
+            background: linear-gradient(135deg, var(--err-primary) 0%, #f8fafc 60%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fade-up 0.45s ease both;
+        }
+        .error-title {
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            font-weight: 700;
+            color: var(--text-main);
+            animation: fade-up 0.5s ease 0.06s both;
+        }
+        .error-desc {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            line-height: 1.75;
+            max-width: 480px;
+            animation: fade-up 0.55s ease 0.1s both;
+        }
+        @keyframes fade-up {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---- DETAIL STACK ---- */
+        .detail-stack {
+            width: 100%;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid var(--surface-border);
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            text-align: left;
+            animation: fade-up 0.6s ease 0.15s both;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.35rem 0.35rem;
+            border-bottom: 1px solid var(--surface-border);
+            border-radius: 4px;
+            transition: background 0.15s;
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-row:hover { background: var(--surface-hover); }
+        .detail-key { color: var(--text-dim); flex-shrink: 0; }
+        .detail-val { color: var(--text-main); font-weight: 500; text-align: right; }
+        .detail-val.err { color: var(--err-primary); }
+
+        /* ---- BUTTONS ---- */
+        .action-group {
+            display: flex;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fade-up 0.65s ease 0.2s both;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.4rem;
+            border-radius: 9999px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            text-decoration: none;
+            border: none;
+            outline: none;
+        }
+        .btn-primary {
+            background: var(--err-primary);
+            color: #fff;
+            box-shadow: 0 6px 24px var(--err-glow);
+        }
+        .btn-primary:hover { filter: brightness(1.12); transform: translateY(-2px); }
+        .btn-ghost {
+            background: var(--surface-hover);
+            color: var(--text-muted);
+            border: 1px solid var(--surface-border);
+        }
+        .btn-ghost:hover { background: rgba(255,255,255,0.08); color: var(--text-main); transform: translateY(-2px); }
+
+        /* ---- STATUS GRID ---- */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+        .status-tile {
+            background: var(--surface-card);
+            border: 1px solid var(--surface-border);
+            border-radius: 0.85rem;
+            padding: 0.9rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            backdrop-filter: blur(10px);
+        }
+        .status-tile:hover {
+            border-color: var(--err-border);
+            background: var(--surface-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        .status-tile.active-tile {
+            border-color: var(--err-border);
+            background: var(--err-surface);
+            box-shadow: 0 0 20px var(--err-glow);
+        }
+        .tile-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .status-tile.active-tile .tile-code { color: var(--err-primary); }
+        .tile-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            text-align: center;
+        }
+
+
+        @media (max-width: 600px) {
+            .error-card { padding: 2.5rem 1.5rem; }
+            .status-grid { grid-template-columns: repeat(2, 1fr); }
+            .detail-row { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+            .detail-val { text-align: left; }
+        }
+
+        /* popup */
+        .popup-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9998;
+            background: rgba(4,7,14,0.88);
+            backdrop-filter: blur(18px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .popup-backdrop.open { opacity: 1; pointer-events: all; }
+
+        .confetti-canvas {
+            position: absolute;
+            inset: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+        }
+
+        .success-ring-outer, .success-ring-mid, .success-ring-inner {
+            position: relative; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .success-ring-outer {
+            width: 200px; height: 200px; z-index: 1;
+            border: 1px solid rgba(52,211,153,0.15);
+            animation: ring-spin 12s linear infinite;
+        }
+        .success-ring-mid {
+            width: 155px; height: 155px;
+            border: 1px solid rgba(52,211,153,0.25);
+            animation: ring-spin 8s linear infinite reverse;
+        }
+        .success-ring-inner { width: 114px; height: 114px; }
+        @keyframes ring-spin { to { transform: rotate(360deg); } }
+
+        .success-circle {
+            width: 90px; height: 90px; border-radius: 50%;
+            background: rgba(52,211,153,0.1);
+            border: 2px solid rgba(52,211,153,0.5);
+            display: flex; align-items: center; justify-content: center;
+            animation: pop 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
+            box-shadow: 0 0 36px rgba(52,211,153,0.25);
+        }
+        @keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .check-mark {
+            fill: none; stroke: #34d399; stroke-width: 3;
+            stroke-linecap: round; stroke-linejoin: round;
+            stroke-dasharray: 48; stroke-dashoffset: 48;
+            animation: draw 0.5s ease 0.3s forwards;
+        }
+        @keyframes draw { to { stroke-dashoffset: 0; } }
+
+        .success-content {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column;
+            align-items: center; gap: 0.85rem; text-align: center;
+        }
+        .success-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem; font-weight: 700;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            color: #34d399;
+            background: rgba(52,211,153,0.08);
+            border: 1px solid rgba(52,211,153,0.25);
+            border-radius: 9999px;
+            padding: 0.25rem 0.8rem;
+        }
+        .success-title {
+            font-size: clamp(1.6rem, 5vw, 2.4rem);
+            font-weight: 800; letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #34d399 0%, #f8fafc 70%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; min-height: 2.5rem;
+        }
+        .success-sub { font-size: 0.88rem; color: #94a3b8; }
+
+        .success-stats {
+            display: flex; align-items: center; gap: 1.5rem;
+            padding: 0.85rem 1.75rem;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(52,211,153,0.12);
+            border-radius: 0.85rem;
+        }
+        .stat-item { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+        .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: #34d399; }
+        .stat-key { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+        .stat-div { width: 1px; height: 28px; background: rgba(255,255,255,0.08); }
+
+        .progress-wrap { width: 240px; height: 3px; background: rgba(255,255,255,0.07); border-radius: 9999px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 100%; background: #34d399; border-radius: 9999px; }
+
+        .success-dismiss {
+            font-size: 0.73rem; color: #475569;
+        }
+        .success-dismiss kbd {
+            padding: 0.1rem 0.4rem; border-radius: 0.25rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem; color: #94a3b8;
+        }
+    </style>
+
+</head>
+
+<body>
+    <canvas id="particle-canvas"></canvas>
+    <div class="ambient-blob a"></div>
+    <div class="ambient-blob b"></div>
+
+    <div class="layout-wrapper">
+
+        <!-- Tab Toggle -->
+        <div class="tab-bar" role="tablist" aria-label="Pilih kode error">
+            <button class="tab-btn active" role="tab" aria-selected="true"  data-error="404" id="tab-404">404</button>
+            <button class="tab-btn"        role="tab" aria-selected="false" data-error="500" id="tab-500">500</button>
+            <button class="tab-btn"        role="tab" aria-selected="false" data-error="403" id="tab-403">403</button>
+            <button class="tab-btn"        role="tab" aria-selected="false" data-error="503" id="tab-503">503</button>
+        </div>
+
+        <!-- Error Card -->
+        <div class="error-card" id="error-card" role="alert" aria-live="polite">
+            <div class="icon-ring" id="error-icon"></div>
+
+            <span class="error-code-label" id="error-badge">
+                <span class="dot"></span>
+                <span id="badge-text">HTTP 404</span>
+            </span>
+
+            <h1 class="error-headline" id="error-headline">404</h1>
+            <h2 class="error-title"   id="error-title">Halaman Tidak Ditemukan</h2>
+            <p  class="error-desc"    id="error-desc">
+                Halaman yang kamu cari tidak ada atau telah dipindahkan ke lokasi lain. Periksa URL dan coba lagi.
+            </p>
+
+            <div class="detail-stack" id="detail-stack" aria-label="Detail teknis error"></div>
+
+            <div class="action-group">
+                <button class="btn btn-primary" id="btn-retry" onclick="handleRetry()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span>Coba Lagi</span>
+                </button>
+                <button class="btn btn-ghost" onclick="window.history.back()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    Kembali
+                </button>
+                <a class="btn btn-ghost" href="/" id="btn-home">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Beranda
+                </a>
+            </div>
+        </div>
+
+
+        <!-- Quick Nav Grid -->
+        <div class="status-grid" role="group" aria-label="Navigasi kode error">
+            <div class="status-tile active-tile" data-error="404" tabindex="0" role="button" aria-label="Error 404" id="tile-404">
+                <span class="tile-code">404</span>
+                <span class="tile-label">Not Found</span>
+            </div>
+            <div class="status-tile" data-error="500" tabindex="0" role="button" aria-label="Error 500" id="tile-500">
+                <span class="tile-code">500</span>
+                <span class="tile-label">Server Error</span>
+            </div>
+            <div class="status-tile" data-error="403" tabindex="0" role="button" aria-label="Error 403" id="tile-403">
+                <span class="tile-code">403</span>
+                <span class="tile-label">Forbidden</span>
+            </div>
+            <div class="status-tile" data-error="503" tabindex="0" role="button" aria-label="Error 503" id="tile-503">
+                <span class="tile-code">503</span>
+                <span class="tile-label">Unavailable</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Success Overlay -->
+    <div class="popup-backdrop" id="popup-backdrop">
+        <canvas class="confetti-canvas" id="confetti-canvas"></canvas>
+
+        <div class="success-ring-outer">
+            <div class="success-ring-mid">
+                <div class="success-ring-inner">
+                    <div class="success-circle">
+                        <svg viewBox="0 0 48 48" fill="none" width="42" height="42">
+                            <polyline class="check-mark" points="12,25 21,34 36,16"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="success-content">
+            <div class="success-badge">STATUS 200 OK</div>
+            <div class="success-title" id="success-title"></div>
+            <div class="success-sub">Semua sistem berjalan normal.</div>
+
+            <div class="success-stats">
+                <div class="stat-item">
+                    <span class="stat-val" id="stat-latency">0ms</span>
+                    <span class="stat-key">Latency</span>
+                </div>
+                <div class="stat-div"></div>
+                <div class="stat-item">
+                    <span class="stat-val" id="stat-uptime">0%</span>
+                    <span class="stat-key">Uptime</span>
+                </div>
+                <div class="stat-div"></div>
+                <div class="stat-item">
+                    <span class="stat-val" id="stat-req">0</span>
+                    <span class="stat-key">Requests</span>
+                </div>
+            </div>
+
+            <div class="progress-wrap">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="success-dismiss">Menutup dalam <span id="countdown">4</span>s &nbsp;·&nbsp; <kbd>Esc</kbd> atau klik luar untuk tutup</div>
+        </div>
+    </div>
+
+    <script>
+        /* ====================================================
+           ERROR DATA
+        ==================================================== */
+        const ERRORS = {
+            '404': {
+                hue: 10,
+                headline: '404',
+                title: 'Halaman Tidak Ditemukan',
+                desc: 'Halaman yang kamu cari tidak ada atau telah dipindahkan ke lokasi lain. Periksa URL dan coba lagi.',
+                badge: 'HTTP 404',
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="11"/><line x1="11" y1="14" x2="11.01" y2="14"/></svg>',
+                details: [
+                    { key: 'status_code', val: '404 Not Found',          err: true  },
+                    { key: 'protocol',    val: 'HTTP/1.1',               err: false },
+                    { key: 'method',      val: 'GET',                    err: false },
+                    { key: 'url',         val: window.location.pathname, err: false },
+                    { key: 'cause',       val: 'Resource tidak ditemukan', err: true },
+                    { key: 'timestamp',   val: new Date().toISOString(), err: false },
+                ],
+                retryLabel: 'Coba Lagi',
+                retryAction: () => window.location.reload(),
+            },
+            '500': {
+                hue: 345,
+                headline: '500',
+                title: 'Internal Server Error',
+                desc: 'Terjadi kesalahan internal pada server. Tim kami sedang bekerja untuk memperbaikinya. Coba lagi beberapa saat.',
+                badge: 'HTTP 500',
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>',
+                details: [
+                    { key: 'status_code', val: '500 Internal Server Error', err: true  },
+                    { key: 'protocol',    val: 'HTTP/1.1',                  err: false },
+                    { key: 'exception',   val: 'UnhandledException',        err: true  },
+                    { key: 'stack_frame', val: 'kernel.php:52',             err: true  },
+                    { key: 'cause',       val: 'Server crash / fatal error', err: true  },
+                    { key: 'timestamp',   val: new Date().toISOString(),    err: false },
+                ],
+                retryLabel: 'Coba Lagi',
+                retryAction: () => window.location.reload(),
+            },
+            '403': {
+                hue: 35,
+                headline: '403',
+                title: 'Akses Ditolak',
+                desc: 'Kamu tidak memiliki izin untuk mengakses halaman ini. Hubungi administrator jika kamu merasa ini adalah kesalahan.',
+                badge: 'HTTP 403',
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+                details: [
+                    { key: 'status_code',  val: '403 Forbidden',                err: true  },
+                    { key: 'protocol',     val: 'HTTP/1.1',                      err: false },
+                    { key: 'auth_status',  val: 'Unauthorized / Insufficient',  err: true  },
+                    { key: 'required_role',val: 'admin / verified',              err: false },
+                    { key: 'cause',        val: 'Hak akses tidak memadai',       err: true  },
+                    { key: 'timestamp',    val: new Date().toISOString(),        err: false },
+                ],
+                retryLabel: 'Login Ulang',
+                retryAction: () => { window.location.href = '/login'; },
+            },
+            '503': {
+                hue: 200,
+                headline: '503',
+                title: 'Layanan Tidak Tersedia',
+                desc: 'Server sedang dalam pemeliharaan atau mengalami beban berlebih. Layanan akan kembali normal sebentar lagi.',
+                badge: 'HTTP 503',
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 2v6h6M21.5 22v-6h-6"/><path d="M22 11.5A10 10 0 0 0 3.2 7.2M2 12.5a10 10 0 0 0 18.8 4.3"/></svg>',
+                details: [
+                    { key: 'status_code', val: '503 Service Unavailable', err: true  },
+                    { key: 'protocol',    val: 'HTTP/1.1',                 err: false },
+                    { key: 'retry_after', val: '120 seconds',              err: false },
+                    { key: 'queue_depth', val: 'OVERLOAD',                 err: true  },
+                    { key: 'cause',       val: 'Maintenance / High load',  err: true  },
+                    { key: 'timestamp',   val: new Date().toISOString(),   err: false },
+                ],
+                retryLabel: 'Refresh',
+                retryAction: () => window.location.reload(),
+            },
+        };
+
+        let currentError = '404';
+
+        /* ====================================================
+           RENDER FUNCTION
+        ==================================================== */
+        function renderError(code) {
+            const data = ERRORS[code];
+            if (!data) return;
+            currentError = code;
+
+            // Update CSS vars
+            const r = document.documentElement;
+            r.style.setProperty('--err-hue',     data.hue);
+            r.style.setProperty('--err-primary', 'hsl(' + data.hue + ', 90%, 60%)');
+            r.style.setProperty('--err-glow',    'hsla(' + data.hue + ', 90%, 60%, 0.18)');
+            r.style.setProperty('--err-surface', 'hsla(' + data.hue + ', 70%, 18%, 0.45)');
+            r.style.setProperty('--err-border',  'hsla(' + data.hue + ', 70%, 50%, 0.22)');
+
+            // Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const active = btn.dataset.error === code;
+                btn.classList.toggle('active', active);
+                btn.setAttribute('aria-selected', active);
+            });
+
+            // Tiles
+            document.querySelectorAll('.status-tile').forEach(tile => {
+                tile.classList.toggle('active-tile', tile.dataset.error === code);
+            });
+
+            // Content
+            document.getElementById('error-icon').innerHTML     = data.icon;
+            document.getElementById('badge-text').textContent   = data.badge;
+            document.getElementById('error-title').textContent  = data.title;
+            document.getElementById('error-desc').textContent   = data.desc;
+
+            // Retry button label
+            const retryBtn  = document.getElementById('btn-retry');
+            retryBtn.querySelector('span').textContent = data.retryLabel;
+            retryBtn.disabled    = false;
+            retryBtn.style.opacity = '';
+
+            // Detail stack
+            const stack = document.getElementById('detail-stack');
+            stack.innerHTML = data.details.map(row =>
+                '<div class="detail-row">' +
+                    '<span class="detail-key">' + row.key + '</span>' +
+                    '<span class="detail-val' + (row.err ? ' err' : '') + '">' + row.val + '</span>' +
+                '</div>'
+            ).join('');
+
+            // Animated number counter
+            animateNumber(document.getElementById('error-headline'), parseInt(code));
+        }
+
+        function animateNumber(el, target) {
+            const start = parseInt(el.textContent) || 0;
+            const steps = 18;
+            let step = 0;
+            const tick = () => {
+                step++;
+                const ease = 1 - Math.pow(1 - step / steps, 3);
+                el.textContent = Math.round(start + (target - start) * ease);
+                if (step < steps) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+
+        /* ====================================================
+           RETRY
+        ==================================================== */
+        function handleRetry() {
+            const btn = document.getElementById('btn-retry');
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            btn.querySelector('span').textContent = 'Memuat...';
+            setTimeout(() => {
+                ERRORS[currentError].retryAction();
+            }, 1200);
+        }
+
+        /* ====================================================
+           EVENT BINDING
+        ==================================================== */
+        document.querySelectorAll('[data-error]').forEach(el => {
+            el.addEventListener('click', () => renderError(el.dataset.error));
+            el.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderError(el.dataset.error); }
+            });
+        });
+
+        // Enter => overlay
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.target.matches('button, a, [data-error]')) showSuccess();
+            if (e.key === 'Escape') hideSuccess();
+        });
+        document.getElementById('popup-backdrop').addEventListener('click', e => {
+            if (e.target === e.currentTarget) hideSuccess();
+        });
+
+        let cdTimer = null;
+        let cfAnim  = null;
+
+        function showSuccess() {
+            document.getElementById('popup-backdrop').classList.add('open');
+            typeWriter(document.getElementById('success-title'), 'Program Sukses! ✓', 52);
+            counter(document.getElementById('stat-latency'), 0, ~~(Math.random()*35+6), 800, 'ms');
+            counter(document.getElementById('stat-uptime'),  98, 100, 700, '%');
+            counter(document.getElementById('stat-req'),     0,  ~~(Math.random()*400+80), 900, '');
+
+            const bar = document.getElementById('progress-bar');
+            bar.style.transition = 'none'; bar.style.width = '100%';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                bar.style.transition = 'width 4s linear';
+                bar.style.width = '0%';
+            }));
+
+            let s = 4;
+            document.getElementById('countdown').textContent = s;
+            clearInterval(cdTimer);
+            cdTimer = setInterval(() => {
+                s--;
+                const el = document.getElementById('countdown');
+                if (el) el.textContent = s;
+                if (s <= 0) { clearInterval(cdTimer); hideSuccess(); }
+            }, 1000);
+
+            launchConfetti();
+        }
+
+        function hideSuccess() {
+            document.getElementById('popup-backdrop').classList.remove('open');
+            clearInterval(cdTimer);
+            if (cfAnim) { cancelAnimationFrame(cfAnim); cfAnim = null; }
+            const c = document.getElementById('confetti-canvas');
+            c.getContext('2d').clearRect(0, 0, c.width, c.height);
+        }
+
+        function typeWriter(el, txt, ms) {
+            el.textContent = ''; let i = 0;
+            const t = () => { if (i < txt.length) { el.textContent += txt[i++]; setTimeout(t, ms); } };
+            t();
+        }
+
+        function counter(el, from, to, dur, sfx) {
+            const s = performance.now();
+            const f = n => {
+                const p = Math.min((n-s)/dur, 1);
+                el.textContent = Math.round(from + (to-from) * (1-Math.pow(1-p,3))) + sfx;
+                if (p < 1) requestAnimationFrame(f);
+            };
+            requestAnimationFrame(f);
+        }
+
+        function launchConfetti() {
+            const cv = document.getElementById('confetti-canvas');
+            const cx = cv.getContext('2d');
+            cv.width = innerWidth; cv.height = innerHeight;
+            const COLS = ['#6ee7b7','#6366f1','#f472b6','#fbbf24','#38bdf8','#f87171','#a78bfa'];
+            const bits = Array.from({length: 140}, () => ({
+                x: cv.width*(0.2+Math.random()*0.6), y: cv.height*(0.3+Math.random()*0.2),
+                vx: (Math.random()-.5)*13, vy: -(Math.random()*13+5),
+                r: Math.random()*360, rv: (Math.random()-.5)*9,
+                w: Math.random()*9+4, h: Math.random()*4+2,
+                c: COLS[~~(Math.random()*COLS.length)], a: 1,
+                circ: Math.random()>.55,
+            }));
+            const tick = () => {
+                cx.clearRect(0, 0, cv.width, cv.height);
+                let alive = false;
+                bits.forEach(b => {
+                    b.vy += 0.32; b.x += b.vx; b.y += b.vy; b.r += b.rv;
+                    b.a = Math.max(0, b.a - 0.009);
+                    if (b.a > 0) alive = true;
+                    cx.save(); cx.globalAlpha = b.a;
+                    cx.translate(b.x, b.y); cx.rotate(b.r*Math.PI/180);
+                    cx.fillStyle = b.c;
+                    if (b.circ) { cx.beginPath(); cx.arc(0,0,b.w/2,0,Math.PI*2); cx.fill(); }
+                    else { cx.fillRect(-b.w/2,-b.h/2,b.w,b.h); }
+                    cx.restore();
+                });
+                if (alive) cfAnim = requestAnimationFrame(tick);
+                else cx.clearRect(0,0,cv.width,cv.height);
+            };
+            cfAnim = requestAnimationFrame(tick);
+        }
+
+        /* ====================================================
+           PARTICLE CANVAS
+        ==================================================== */
+        (function () {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx    = canvas.getContext('2d');
+            let W, H, particles = [];
+
+            function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function mkParticle() {
+                return { x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.4+0.4,
+                         vx:(Math.random()-0.5)*0.18, vy:-Math.random()*0.25-0.08,
+                         life: Math.random(), maxL: Math.random()*0.55+0.15 };
+            }
+            for (let i=0;i<90;i++) particles.push(mkParticle());
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+                const hue = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--err-hue')) || 10;
+                particles.forEach((p, i) => {
+                    p.life += 0.004;
+                    if (p.life > 1) { particles[i] = mkParticle(); return; }
+                    const alpha = Math.sin(p.life * Math.PI) * p.maxL;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+                    ctx.fillStyle = 'hsla('+hue+',85%,65%,'+alpha+')';
+                    ctx.fill();
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0) p.x = W;
+                    if (p.x > W) p.x = 0;
+                    if (p.y < 0) p.y = H;
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        })();
+
+        /* ====================================================
+           INIT
+        ==================================================== */
+        renderError('404');
+    </script>
+</body>
+</html>

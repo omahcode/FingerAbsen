@@ -121,7 +121,8 @@ Route::middleware('auth')->group(function () {
     Route::get('teachers/ceremony', [TeacherController::class, 'ceremonyAttendance'])->name('teachers.ceremony');
     Route::post('teachers/sync-all', [TeacherController::class, 'syncAll'])->name('teachers.sync_all');
     Route::post('teachers/delete-multiple', [TeacherController::class, 'destroyMultiple'])->name('teachers.destroyMultiple');
-    Route::resource('teachers', TeacherController::class)->except(['create', 'show', 'edit']);
+    Route::post('teachers/manual-absence', [TeacherController::class, 'manualAbsence'])->name('teachers.manual_absence');
+Route::resource('teachers', TeacherController::class)->except(['create', 'show', 'edit']);
 
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('attendance/sync', [AttendanceController::class, 'sync'])->name('attendance.sync');

@@ -11,6 +11,29 @@
                     <i class="fas fa-flag text-yellow-300"></i> Presensi Upacara & Acara Sekolah
                     <span class="ml-2 pl-2 border-l border-white/30 text-yellow-200 font-mono"><i class="fas fa-clock mr-1"></i> Jam Upacara: {{ $ceremonyStart ?? '06:00' }} - {{ $ceremonyEnd ?? '07:00' }} WIB</span>
                 </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
                     Presensi Upacara Dewan Guru
                 </h1>
@@ -18,6 +41,29 @@
                     Pemantauan kehadiran Bapak/Ibu Guru saat Upacara Bendera Hari Senin atau Acara Sekolah melalui tap sidik jari di mesin fingerprint.
                 </p>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
                 <button type="button" id="btn-toggle-live" onclick="toggleAutoRefresh()" class="inline-flex items-center gap-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-white font-bold px-3.5 py-2.5 rounded-xl border border-emerald-400/40 backdrop-blur shadow transition active:scale-95 text-xs sm:text-sm">
@@ -35,7 +81,53 @@
                     <span>Cetak</span>
                 </button>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
         </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
 
         <!-- Summary Stat Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6 pt-5 border-t border-white/15">
@@ -43,20 +135,112 @@
                 <div class="text-[11px] text-rose-100 uppercase tracking-wider font-semibold">Total Guru</div>
                 <div class="text-2xl font-black mt-0.5">{{ $teachers->count() }}</div>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
             <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
                 <div class="text-[11px] text-rose-100 uppercase tracking-wider font-semibold">Hadir Tepat Waktu</div>
                 <div class="text-2xl font-black text-emerald-200 mt-0.5">{{ $ontimeCount ?? $attendedCount }}</div>
                 <div class="text-[10px] text-emerald-100 font-mono mt-0.5">{{ $ceremonyStart }} - {{ $ceremonyEnd }}</div>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
             <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
                 <div class="text-[11px] text-rose-100 uppercase tracking-wider font-semibold">Lewat Batas</div>
                 <div class="text-2xl font-black text-amber-200 mt-0.5">{{ $lateCount ?? 0 }}</div>
                 <div class="text-[10px] text-amber-100 font-mono mt-0.5">&gt; {{ $ceremonyEnd }}</div>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
             <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
                 <div class="text-[11px] text-rose-100 uppercase tracking-wider font-semibold">Belum Tap</div>
                 <div class="text-2xl font-black text-rose-200 mt-0.5">{{ $unattendedCount }}</div>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
             <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10 col-span-2 sm:col-span-1">
                 <div class="text-[11px] text-rose-100 uppercase tracking-wider font-semibold">Persentase Hadir</div>
                 @php
@@ -66,7 +250,76 @@
                 <div class="text-2xl font-black text-yellow-200 mt-0.5">{{ $pct }}%</div>
                 <div class="text-[10px] text-yellow-100 mt-0.5">{{ $attendedCount }}/{{ $total }} tap</div>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
         </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
+    </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
     </div>
 
     <!-- Filter Tanggal & Status Kehadiran (Tap) -->
@@ -79,6 +332,29 @@
                 </label>
                 <input type="date" name="date" value="{{ $date }}" onchange="this.form.submit()" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
 
             <!-- Filter Status Kehadiran (Tap Mesin) -->
             <div class="md:col-span-5">
@@ -93,6 +369,29 @@
                     <option value="unattended" {{ ($statusFilter === 'unattended') ? 'selected' : '' }}>✕ Belum Tap</option>
                 </select>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
 
             <!-- Tombol Refresh / Submit -->
             <div class="md:col-span-2 flex items-end">
@@ -101,16 +400,131 @@
                     <span>Tampilkan</span>
                 </button>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
         </form>
 
         <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
             <div>
                 Data Presensi Tanggal: <strong class="text-gray-900 font-bold">{{ \Carbon\Carbon::parse($date)->isoFormat('dddd, D MMMM Y') }}</strong>
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
             <div>
                 Menampilkan: <strong class="text-gray-900 font-bold">{{ $reportData->count() }} Guru</strong> (Total: {{ $teachers->count() }} Guru)
             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
         </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
+    </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
     </div>
 
     <!-- Tabel Presensi Upacara -->
@@ -144,10 +558,79 @@
                                 <div class="w-8 h-8 rounded-full bg-rose-50 text-rose-700 font-bold flex items-center justify-center text-xs shrink-0 border border-rose-200">
                                     {{ strtoupper(substr($row['name'], 0, 1)) }}
                                 </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
                                 <div>
                                     <span class="font-bold text-gray-900 block">{{ $row['name'] }}</span>
                                 </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
                             </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
                         </td>
 
                         <!-- WAKTU TAP -->
@@ -194,6 +677,52 @@
                 </tbody>
             </table>
         </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
+    </div>
+    <div class="mt-6">
+        <h2 class="text-lg font-semibold text-rose-100 mb-3">Absen Manual Upacara Guru</h2>
+        <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Guru</label>
+                <select name="teacher_id" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    @foreach($teachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->nip }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Tanggal</label>
+                <input type="date" name="date" value="{{ $date ?? \Carbon\Carbon::today()->toDateString() }}" class="w-full border border-gray-300 rounded-xl text-sm p-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none" required />
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+                    <i class="fas fa-plus"></i> Absen Manual
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 

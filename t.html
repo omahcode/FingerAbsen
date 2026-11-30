@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamLab • Media Player & Error Fallback Engine</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-base: #07090e;
+            --surface-card: rgba(15, 23, 42, 0.75);
+            --surface-border: rgba(255, 255, 255, 0.08);
+            --surface-hover: rgba(255, 255, 255, 0.04);
+            --accent-primary: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            --error-glow: rgba(239, 68, 68, 0.25);
+            --error-rose: #f43f5e;
+            --error-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem 1.25rem;
+            position: relative;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.09) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.05) 0%, transparent 60%);
+        }
+
+        /* Ambient Glow Backdrop */
+        .ambient-glow {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15), transparent 70%);
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+            top: 20%;
+        }
+
+        /* Main Wrapper */
+        .layout-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 940px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        /* Header Area */
+        .header-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: center;
+            align-items: center;
+        }
+
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 9999px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #818cf8;
+            backdrop-filter: blur(12px);
+        }
+
+        .badge-pill .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #818cf8;
+            box-shadow: 0 0 10px #818cf8;
+            animation: pulse-ring 2s infinite ease-out;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            50% { transform: scale(1.4); opacity: 0.3; }
+            100% { transform: scale(0.9); opacity: 0.8; }
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            background: linear-gradient(180deg, #ffffff 30%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 0.925rem;
+            color: var(--text-muted);
+            max-width: 580px;
+            line-height: 1.6;
+        }
+
+        /* Player Box Frame */
+        .player-shell {
+            position: relative;
+            background: var(--surface-card);
+            border-radius: 20px;
+            padding: 10px;
+            border: 1px solid var(--surface-border);
+            box-shadow: 
+                0 0 0 1px rgba(255, 255, 255, 0.03),
+                0 25px 50px -12px rgba(0, 0, 0, 0.65),
+                0 0 40px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(20px);
+            overflow: hidden;
+            transition: border-color 0.3s ease;
+        }
+
+        .player-shell.has-error {
+            border-color: rgba(244, 63, 94, 0.3);
+            box-shadow: 
+                0 0 0 1px rgba(244, 63, 94, 0.1),
+                0 25px 50px -12px rgba(0, 0, 0, 0.75),
+                0 0 60px var(--error-glow);
+        }
+
+        /* Screen Viewport */
+        .viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000000;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Top HUD Bar inside Player */
+        .viewport-hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+            background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .hud-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+            backdrop-filter: blur(8px);
+        }
+
+        .status-dot-active {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .status-dot-error {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #f43f5e;
+            box-shadow: 0 0 10px #f43f5e;
+            animation: pulse-ring 1.2s infinite ease-in-out;
+        }
+
+        /* Ultra-Premium Error Overlay */
+        .error-stage {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 15;
+            background: radial-gradient(circle at center, rgba(17, 24, 39, 0.94) 0%, rgba(5, 7, 12, 0.98) 100%);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            animation: overlayFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes overlayFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Futuristic Warning Halo Icon */
+        .glitch-icon-box {
+            position: relative;
+            width: 72px;
+            height: 72px;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-circle-halo {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.25) 0%, transparent 70%);
+            animation: haloPulse 2.5s infinite ease-in-out;
+        }
+
+        .icon-shield {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, #1f1b2c, #13111f);
+            border: 1px solid rgba(244, 63, 94, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(244, 63, 94, 0.2);
+        }
+
+        .icon-shield svg {
+            width: 28px;
+            height: 28px;
+            color: #fb7185;
+            filter: drop-shadow(0 0 8px rgba(251, 113, 133, 0.5));
+        }
+
+        @keyframes haloPulse {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.4); opacity: 0.15; }
+        }
+
+        /* Error Text Details */
+        .error-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.725rem;
+            font-weight: 600;
+            color: #fda4af;
+            background: rgba(244, 63, 94, 0.12);
+            padding: 3px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(244, 63, 94, 0.25);
+            margin-bottom: 0.65rem;
+            letter-spacing: 0.04em;
+        }
+
+        .error-headline {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+            letter-spacing: -0.015em;
+        }
+
+        .error-reason {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            max-width: 480px;
+            line-height: 1.55;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Technical Info Grid */
+        .tech-pills {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1.6rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tech-chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .tech-chip span {
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        /* Action Buttons */
+        .actions-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-modern-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(244, 63, 94, 0.35);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-modern-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(244, 63, 94, 0.5);
+            filter: brightness(1.08);
+        }
+
+        .btn-modern-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-modern-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-modern-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        /* Control Panel / Interactive Bench */
+        .bench-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .bench-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card-panel {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid var(--surface-border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            backdrop-filter: blur(12px);
+        }
+
+        .card-panel h4 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            letter-spacing: -0.01em;
+        }
+
+        .card-panel h4 span {
+            font-size: 0.7rem;
+            color: var(--accent-primary);
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .scenario-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .scenario-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .scenario-btn:hover {
+            background: rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: #ffffff;
+            transform: translateX(3px);
+        }
+
+        .scenario-btn.active-target {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: #6366f1;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .scenario-tag {
+            font-size: 0.675rem;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .tag-red { background: rgba(244, 63, 94, 0.15); color: #fb7185; }
+        .tag-orange { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .tag-green { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+
+        /* Terminal Console */
+        .terminal-box {
+            background: #030712;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 10px 12px;
+            height: 140px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            line-height: 1.6;
+            color: #94a3b8;
+        }
+
+        .log-line {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 2px;
+        }
+
+        .log-time { color: var(--text-dim); }
+        .log-type-err { color: #f43f5e; font-weight: 600; }
+        .log-type-ok { color: #22c55e; font-weight: 600; }
+        .log-type-info { color: #38bdf8; }
+
+        /* Custom Scrollbar */
+        .terminal-box::-webkit-scrollbar {
+            width: 4px;
+        }
+        .terminal-box::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient-glow"></div>
+
+    <div class="layout-wrapper">
+
+        <!-- Title & Subtitle -->
+        <header class="header-section">
+            <div class="badge-pill">
+                <span class="pulse-dot"></span>
+                <span>Video Error Architecture</span>
+            </div>
+            <h1 class="title">Media Stream & Fallback Engine</h1>
+            <p class="subtitle">
+                Sistem penanganan error properti video terpadu. Menangkap kegagalan jaringan, URL 404, format codec tidak kompatibel, serta menyediakan pemulihan otomatis seketika.
+            </p>
+        </header>
+
+        <!-- Video Frame Shell -->
+        <div class="player-shell has-error" id="playerShell">
+            
+            <div class="viewport">
+                <!-- Video HUD Bar -->
+                <div class="viewport-hud">
+                    <div class="hud-left">
+                        <div class="hud-pill">
+                            <span id="hudStatusDot" class="status-dot-error"></span>
+                            <span id="hudStatusText">STREAM OFFLINE</span>
+                        </div>
+                        <div class="hud-pill" style="color: #94a3b8;">
+                            ID: <span style="color: #e2e8f0;">CAM-01-SEC</span>
+                        </div>
+                    </div>
+                    <div class="hud-pill" style="color: #94a3b8;">
+                        H.264 / AAC • 1080p
+                    </div>
+                </div>
+
+                <!-- Video Element (Default intentionally broken for error demo) -->
+                <video id="videoCore" controls playsinline preload="metadata">
+                    <source id="videoSource" src="https://invalid-video-stream-endpoint.mp4" type="video/mp4">
+                    Browser Anda tidak mendukung tag video HTML5.
+                </video>
+
+                <!-- Futuristic Glassmorphic Error Fallback -->
+                <div class="error-stage" id="errorStage" style="display: flex;">
+                    
+                    <div class="glitch-icon-box">
+                        <div class="icon-circle-halo"></div>
+                        <div class="icon-shield">
+                            <!-- Warning Octagon Icon -->
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="error-tag" id="errorCodeBadge">MEDIA_ERR_SRC_NOT_SUPPORTED [404]</div>
+                    
+                    <h2 class="error-headline" id="errorTitleText">Gagal Mengalirkan Media Video</h2>
+                    
+                    <p class="error-reason" id="errorDescText">
+                        Sumber video tidak dapat dijangkau oleh server atau format berkas tidak didukung oleh browser saat ini.
+                    </p>
+
+                    <div class="tech-pills">
+                        <div class="tech-chip">Status: <span id="chipStatus">HTTP 404 (Not Found)</span></div>
+                        <div class="tech-chip">MIME: <span id="chipMime">video/mp4</span></div>
+                        <div class="tech-chip">Target: <span id="chipTarget">Source Error</span></div>
+                    </div>
+
+                    <div class="actions-group">
+                        <button class="btn-modern-primary" onclick="retryStream()">
+                            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Coba Sambungkan Ulang
+                        </button>
+                        <button class="btn-modern-secondary" onclick="switchToValidStream()">
+                            Ganti Sumber Cadangan (Valid)
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Testing Playground / Scenario Control Panel -->
+        <div class="bench-grid">
+            
+            <!-- Simulasi Kasus Error -->
+            <div class="card-panel">
+                <h4>Simulasi Kasus Video <span>SCENARIO</span></h4>
+                <div class="scenario-btns">
+                    <button class="scenario-btn active-target" onclick="triggerScenario('broken')">
+                        <span>1. Link Rusak / 404 URL</span>
+                        <span class="scenario-tag tag-red">ERR_SRC</span>
+                    </button>
+                    <button class="scenario-btn" onclick="triggerScenario('unsupported')">
+                        <span>2. Format / Codec Tidak Didukung</span>
+                        <span class="scenario-tag tag-orange">MIME_ERR</span>
+                    </button>
+                    <button class="scenario-btn" onclick="triggerScenario('network')">
+                        <span>3. Simulasi Koneksi Terputus</span>
+                        <span class="scenario-tag tag-orange">NET_ERR</span>
+                    </button>
+                    <button class="scenario-btn" onclick="triggerScenario('valid')">
+                        <span>4. Putar Video Valid (Sukses)</span>
+                        <span class="scenario-tag tag-green">RESOLVED</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Terminal Diagnostics Log -->
+            <div class="card-panel">
+                <h4>Diagnostik Log Real-Time <span>CONSOLE</span></h4>
+                <div class="terminal-box" id="terminalLog">
+                    <!-- Logs generated dynamically -->
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const video = document.getElementById('videoCore');
+        const source = document.getElementById('videoSource');
+        const playerShell = document.getElementById('playerShell');
+        const errorStage = document.getElementById('errorStage');
+        const errorCodeBadge = document.getElementById('errorCodeBadge');
+        const errorTitleText = document.getElementById('errorTitleText');
+        const errorDescText = document.getElementById('errorDescText');
+        const chipStatus = document.getElementById('chipStatus');
+        const chipMime = document.getElementById('chipMime');
+        const chipTarget = document.getElementById('chipTarget');
+        const hudStatusDot = document.getElementById('hudStatusDot');
+        const hudStatusText = document.getElementById('hudStatusText');
+        const terminalLog = document.getElementById('terminalLog');
+
+        // URL Contoh
+        const STREAMS = {
+            broken: 'https://invalid-video-stream-endpoint-404.mp4',
+            unsupported: 'https://example.com/unsupported-file.mkv_fake_bad_codec',
+            network: 'https://httpstat.us/503',
+            valid: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+        };
+
+        function addLog(type, message) {
+            const now = new Date().toTimeString().split(' ')[0];
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            
+            let typeClass = 'log-type-info';
+            let typeLabel = '[INFO]';
+            if (type === 'error') {
+                typeClass = 'log-type-err';
+                typeLabel = '[ERR]';
+            } else if (type === 'ok') {
+                typeClass = 'log-type-ok';
+                typeLabel = '[SUCCESS]';
+            }
+
+            line.innerHTML = `<span class="log-time">${now}</span><span class="${typeClass}">${typeLabel}</span><span>${message}</span>`;
+            terminalLog.appendChild(line);
+            terminalLog.scrollTop = terminalLog.scrollHeight;
+        }
+
+        // Tampilkan State Error dengan parameter dinamis
+        function triggerErrorUI({ code, title, desc, status, mime, target }) {
+            playerShell.classList.add('has-error');
+            errorStage.style.display = 'flex';
+            video.style.opacity = '0';
+
+            errorCodeBadge.innerText = code || 'MEDIA_ERR_SRC_NOT_SUPPORTED [404]';
+            errorTitleText.innerText = title || 'Gagal Mengalirkan Media Video';
+            errorDescText.innerText = desc || 'Video tidak dapat dimuat atau properti format berkas rusak.';
+            chipStatus.innerText = status || 'Error 404';
+            chipMime.innerText = mime || 'video/mp4';
+            chipTarget.innerText = target || 'HTMLMediaElement';
+
+            hudStatusDot.className = 'status-dot-error';
+            hudStatusText.innerText = 'STREAM OFFLINE';
+
+            addLog('error', `${code} - ${desc}`);
+        }
+
+        // Kembalikan ke State Normal (Berhasil)
+        function restoreSuccessUI() {
+            playerShell.classList.remove('has-error');
+            errorStage.style.display = 'none';
+            video.style.opacity = '1';
+
+            hudStatusDot.className = 'status-dot-active';
+            hudStatusText.innerText = 'LIVE / READY';
+
+            addLog('ok', 'Media video berhasil disinkronisasi dan siap dimainkan.');
+        }
+
+        // Handler Event Error Bawaan HTML5 Video
+        function handleMediaError(e) {
+            const err = video.error;
+            let code = 'MEDIA_ERR_SRC_NOT_SUPPORTED';
+            let title = 'Berkas Video Tidak Ditemukan';
+            let desc = 'Peramban gagal memuat berkas video karena URL tidak valid atau server menolak permintaan.';
+            let status = 'HTTP 404 / Offline';
+
+            if (err) {
+                switch (err.code) {
+                    case 1: // MEDIA_ERR_ABORTED
+                        code = 'MEDIA_ERR_ABORTED [1]';
+                        title = 'Pemutaran Dibatalkan';
+                        desc = 'Proses pengambilan video dibatalkan oleh pengguna atau sistem.';
+                        status = 'Aborted';
+                        break;
+                    case 2: // MEDIA_ERR_NETWORK
+                        code = 'MEDIA_ERR_NETWORK [2]';
+                        title = 'Koneksi Terputus';
+                        desc = 'Kesalahan jaringan terjadi saat mengunduh data stream video.';
+                        status = 'Network Drop';
+                        break;
+                    case 3: // MEDIA_ERR_DECODE
+                        code = 'MEDIA_ERR_DECODE [3]';
+                        title = 'Gagal Mendekode Video';
+                        desc = 'Format media rusak atau codec video tidak kompatibel dengan kartu grafis / peramban.';
+                        status = 'Decode Error';
+                        break;
+                    case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
+                        code = 'MEDIA_ERR_SRC_NOT_SUPPORTED [4]';
+                        title = 'Format / Sumber Tidak Didukung';
+                        desc = 'Sumber video tidak ditemukan (404) atau ekstensi file tidak dikenali.';
+                        status = '404 / Unsupported';
+                        break;
+                }
+            }
+
+            triggerErrorUI({
+                code: code,
+                title: title,
+                desc: desc,
+                status: status,
+                mime: source.getAttribute('type') || 'video/mp4',
+                target: e.target.tagName || 'VIDEO'
+            });
+        }
+
+        // Pasang Event Listeners
+        source.addEventListener('error', handleMediaError);
+        video.addEventListener('error', handleMediaError);
+
+        video.addEventListener('canplay', function() {
+            restoreSuccessUI();
+        });
+
+        // Aksi Retry
+        function retryStream() {
+            addLog('info', 'Mencoba menyambungkan kembali ke endpoint saat ini...');
+            video.load();
+        }
+
+        // Beralih ke Video Valid
+        function switchToValidStream() {
+            addLog('info', 'Beralih ke stream cadangan CDN berkecepatan tinggi...');
+            triggerScenario('valid');
+        }
+
+        // Simulasi skenario kontrol panel
+        function triggerScenario(type) {
+            // Update active button UI
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active-target'));
+            event.currentTarget.classList.add('active-target');
+
+            addLog('info', `Mengubah payload ke skenario: ${type.toUpperCase()}`);
+
+            if (type === 'broken') {
+                source.src = STREAMS.broken;
+                source.type = 'video/mp4';
+                video.load();
+            } else if (type === 'unsupported') {
+                source.src = STREAMS.unsupported;
+                source.type = 'video/x-unknown-fake';
+                video.load();
+            } else if (type === 'network') {
+                triggerErrorUI({
+                    code: 'MEDIA_ERR_NETWORK [ERR_CONNECTION_TIMED_OUT]',
+                    title: 'Gagal Menghubungi Media Server',
+                    desc: 'Jaringan gateway kamera/video timeout. Periksa rute koneksi server Anda.',
+                    status: 'Timeout (504)',
+                    mime: 'application/x-mpegURL',
+                    target: 'SocketStream'
+                });
+            } else if (type === 'valid') {
+                source.src = STREAMS.valid;
+                source.type = 'video/mp4';
+                video.load();
+                video.play().catch(() => {
+                    // Autoplay restriction policy handler
+                    addLog('info', 'Video dimuat. Klik tombol Play untuk memulai audio/video.');
+                });
+            }
+        }
+
+        // Inisialisasi awal log
+        addLog('info', 'Inisialisasi engine player video selesai.');
+        addLog('error', 'MEDIA_ERR_SRC_NOT_SUPPORTED [404] - Sumber default sengaja diarahkan ke URL salah.');
+    </script>
+
+</body>
+
+</html>

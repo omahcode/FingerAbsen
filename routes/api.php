@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\AttendanceCreated;
+use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Middleware\RestrictInternalApiAccess;
 use App\Models\AttendanceLog;
 use App\Models\Device;
@@ -155,4 +156,24 @@ Route::middleware(['throttle:120,1', RestrictInternalApiAccess::class])->group(f
             'new_templates' => $newTemplates,
         ]);
     });
+});
+
+// Grup API Portal Orang Tua / Wali Murid (Aplikasi Mobile Flutter & Client Eksternal)
+Route::prefix('parent')->group(function () {
+    Route::post('/check-nis', [ParentApiController::class, 'checkNis']);
+    Route::post('/login', [ParentApiController::class, 'login']);
+    Route::get('/dashboard', [ParentApiController::class, 'dashboard']);
+    Route::get('/monthly', [ParentApiController::class, 'monthly']);
+    Route::post('/permission', [ParentApiController::class, 'storePermission']);
+    Route::get('/profile', [ParentApiController::class, 'profile']);
+});
+
+// Grup API Portal Orang Tua / Wali Murid (Aplikasi Mobile Flutter & Client Eksternal)
+Route::prefix('parent')->group(function () {
+    Route::post('/check-nis', [App\Http\Controllers\Api\ParentApiController::class, 'checkNis']);
+    Route::post('/login', [App\Http\Controllers\Api\ParentApiController::class, 'login']);
+    Route::get('/dashboard', [App\Http\Controllers\Api\ParentApiController::class, 'dashboard']);
+    Route::get('/monthly', [App\Http\Controllers\Api\ParentApiController::class, 'monthly']);
+    Route::post('/permission', [App\Http\Controllers\Api\ParentApiController::class, 'storePermission']);
+    Route::get('/profile', [App\Http\Controllers\Api\ParentApiController::class, 'profile']);
 });
