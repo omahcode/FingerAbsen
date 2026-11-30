@@ -111,6 +111,13 @@ class TeacherController extends Controller
             ->distinct('teacher_id')
             ->count('teacher_id');
 
+        // Nilai yang dibutuhkan di view ceremony
+        $ontimeCount   = $todayAttendanceCount; // atau hitung khusus jika ada log on‑time
+        $attendedCount = $todayAttendanceCount;
+        // Untuk view ceremony, gunakan nama yang sama dengan yang dipakai di blade
+        $ontimeCount = $todayAttendanceCount;
+        $attendedCount = $todayAttendanceCount;
+
         return view('teachers.index', compact(
             'teachers',
             'selectedCategory',
@@ -188,6 +195,13 @@ class TeacherController extends Controller
             ->distinct('teacher_id')
             ->count('teacher_id');
 
+        // Nilai yang dibutuhkan di view ceremony
+        $ontimeCount   = $todayAttendanceCount; // atau hitung khusus jika ada log on‑time
+        $attendedCount = $todayAttendanceCount;
+        // Untuk view ceremony, gunakan nama yang sama dengan yang dipakai di blade
+        $ontimeCount = $todayAttendanceCount;
+        $attendedCount = $todayAttendanceCount;
+
         // Jam upacara, gunakan setting bila ada, fallback ke nilai default
         $ceremonyStart = function_exists('setting') ? setting('ceremony_start') : null;
         $ceremonyEnd   = function_exists('setting') ? setting('ceremony_end') : null;
@@ -204,7 +218,9 @@ class TeacherController extends Controller
             'unregisteredFpCount',
             'todayAttendanceCount',
             'ceremonyStart',
-            'ceremonyEnd'
+            'ceremonyEnd',
+            'ontimeCount',
+            'attendedCount'
         ));
     }
 }
