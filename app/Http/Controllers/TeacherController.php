@@ -47,7 +47,7 @@ class TeacherController extends Controller
     }
 
     /**
-     * Tampilkan data guru (NIP, NAMA GURU, KATEGORI, SIDIK JARI, AKSI)
+     * Tampilkan daftar guru (digunakan di halaman index).
      */
     public function index(Request $request)
     {
@@ -57,20 +57,20 @@ class TeacherController extends Controller
             ->select('teachers.*')
             ->selectSub(function ($q) {
                 $q->from('fingerprint_templates')
-                  ->selectRaw('count(*)')
-                  ->where(function ($sub) {
-                      $sub->whereColumn('fingerprint_templates.teacher_id', 'teachers.id')
-                          ->orWhere(function ($pinMatch) {
-                              $pinMatch->whereNotNull('teachers.device_user_id')
-                                  ->where('teachers.device_user_id', '!=', '')
-                                  ->whereColumn('fingerprint_templates.device_user_id', 'teachers.device_user_id');
-                          });
-                  });
+                    ->selectRaw('count(*)')
+                    ->where(function ($sub) {
+                        $sub->whereColumn('fingerprint_templates.teacher_id', 'teachers.id')
+                            ->orWhere(function ($pinMatch) {
+                                $pinMatch->whereNotNull('teachers.device_user_id')
+                                    ->where('teachers.device_user_id', '!=', '')
+                                    ->whereColumn('fingerprint_templates.device_user_id', 'teachers.device_user_id');
+                            });
+                    });
             }, 'fingerprint_templates_count');
 
         // Filter Kategori
         $selectedCategory = $request->query('category');
-        if (! empty($selectedCategory)) {
+        if (!empty($selectedCategory)) {
             $query->where('category', $selectedCategory);
         }
 
@@ -84,11 +84,11 @@ class TeacherController extends Controller
 
         // Pencarian Nama / NIP
         $search = $request->query('search');
-        if (! empty($search)) {
+        if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('nip', 'like', "%{$search}%")
-                  ->orWhere('device_user_id', 'like', "%{$search}%");
+                    ->orWhere('nip', 'like', "%{$search}%")
+                    ->orWhere('device_user_id', 'like', "%{$search}%");
             });
         }
 
@@ -97,11 +97,11 @@ class TeacherController extends Controller
         $totalTeachers = Teacher::count();
         $registeredFpCount = Teacher::where(function ($q) {
             $q->whereHas('fingerprintTemplates')
-              ->orWhere(function ($sub) {
-                  $sub->whereNotNull('device_user_id')
-                      ->where('device_user_id', '!=', '')
-                      ->whereIn('device_user_id', FingerprintTemplate::select('device_user_id'));
-              });
+                ->orWhere(function ($sub) {
+                    $sub->whereNotNull('device_user_id')
+                        ->where('device_user_id', '!=', '')
+                        ->whereIn('device_user_id', FingerprintTemplate::select('device_user_id'));
+                });
         })->count();
         $unregisteredFpCount = $totalTeachers - $registeredFpCount;
 
@@ -120,6 +120,91 @@ class TeacherController extends Controller
             'registeredFpCount',
             'unregisteredFpCount',
             'todayAttendanceCount'
+        ));
+    }
+
+    /**
+     * Tampilkan halaman presensi upacara guru.
+     */
+    public function ceremonyAttendance(Request $request)
+    {
+        $this->authorizeAccess();
+
+        $query = Teacher::query()
+            ->select('teachers.*')
+            ->selectSub(function ($q) {
+                $q->from('fingerprint_templates')
+                    ->selectRaw('count(*)')
+                    ->where(function ($sub) {
+                        $sub->whereColumn('fingerprint_templates.teacher_id', 'teachers.id')
+                            ->orWhere(function ($pinMatch) {
+                                $pinMatch->whereNotNull('teachers.device_user_id')
+                                    ->where('teachers.device_user_id', '!=', '')
+                                    ->whereColumn('fingerprint_templates.device_user_id', 'teachers.device_user_id');
+                            });
+                    });
+            }, 'fingerprint_templates_count');
+
+        // Filter Kategori
+        $selectedCategory = $request->query('category');
+        if (!empty($selectedCategory)) {
+            $query->where('category', $selectedCategory);
+        }
+
+        // Filter Status Sidik Jari
+        $selectedFingerprint = $request->query('fingerprint');
+        if ($selectedFingerprint === 'registered') {
+            $query->having('fingerprint_templates_count', '>', 0);
+        } elseif ($selectedFingerprint === 'unregistered') {
+            $query->having('fingerprint_templates_count', '=', 0);
+        }
+
+        // Pencarian Nama / NIP
+        $search = $request->query('search');
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('nip', 'like', "%{$search}%")
+                    ->orWhere('device_user_id', 'like', "%{$search}%");
+            });
+        }
+
+        $teachers = $query->orderBy('name')->get();
+
+        $totalTeachers = Teacher::count();
+        $registeredFpCount = Teacher::where(function ($q) {
+            $q->whereHas('fingerprintTemplates')
+                ->orWhere(function ($sub) {
+                    $sub->whereNotNull('device_user_id')
+                        ->where('device_user_id', '!=', '')
+                        ->whereIn('device_user_id', FingerprintTemplate::select('device_user_id'));
+                });
+        })->count();
+        $unregisteredFpCount = $totalTeachers - $registeredFpCount;
+
+        $today = Carbon::today('Asia/Jakarta')->toDateString();
+        $todayAttendanceCount = AttendanceLog::whereNotNull('teacher_id')
+            ->whereDate('timestamp', $today)
+            ->distinct('teacher_id')
+            ->count('teacher_id');
+
+        // Jam upacara, gunakan setting bila ada, fallback ke nilai default
+        $ceremonyStart = function_exists('setting') ? setting('ceremony_start') : null;
+        $ceremonyEnd   = function_exists('setting') ? setting('ceremony_end') : null;
+        $ceremonyStart = $ceremonyStart ?? '06:00';
+        $ceremonyEnd   = $ceremonyEnd   ?? '07:00';
+
+        return view('teachers.ceremony', compact(
+            'teachers',
+            'selectedCategory',
+            'selectedFingerprint',
+            'search',
+            'totalTeachers',
+            'registeredFpCount',
+            'unregisteredFpCount',
+            'todayAttendanceCount',
+            'ceremonyStart',
+            'ceremonyEnd'
         ));
     }
 }
