@@ -219,7 +219,7 @@ class TeacherController extends Controller
             'registeredFpCount',
             'unregisteredFpCount',
             'todayAttendanceCount',
-            'ceremonyStart',
+            'ceremonyStart', 'ceremonyEnd',
             'unattendedCount',
             'ontimeCount',
             'attendedCount'
