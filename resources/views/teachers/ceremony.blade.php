@@ -84,14 +84,21 @@
 
         <form action="{{ route('teachers.manual_absence') }}" method="POST" class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
             @csrf
-            <div class="md:col-span-4">
-                <label for="manual-teacher-id" class="mb-1.5 block text-sm font-semibold text-gray-700">Guru</label>
-                <select id="manual-teacher-id" name="teacher_id" required class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15">
-                    <option value="">Pilih guru</option>
-                    @foreach($teachers as $teacher)
-                        <option value="{{ $teacher->id }}" @selected(old('teacher_id') == $teacher->id)>{{ $teacher->name }}{{ $teacher->nip ? ' · '.$teacher->nip : '' }}</option>
+            <div id="manual-teacher-search" class="relative md:col-span-4">
+                <label for="manual-teacher-search-input" class="mb-1.5 block text-sm font-semibold text-gray-700">Cari Guru</label>
+                <input id="manual-teacher-search-input" type="search" autocomplete="off" placeholder="Ketik nama atau NIP..." role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-controls="manual-teacher-options" aria-expanded="false" required class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15">
+                <input id="manual-teacher-id" type="hidden" name="teacher_id" value="{{ old('teacher_id') }}">
+                <div id="manual-teacher-options" role="listbox" class="absolute left-0 right-0 z-30 mt-2 hidden max-h-64 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
+                    <p id="manual-teacher-search-hint" class="px-3 py-3 text-sm text-gray-500">Mulai ketik nama atau NIP guru.</p>
+                    @foreach($manualTeachers as $teacher)
+                        <button type="button" role="option" aria-selected="false" id="manual-teacher-option-{{ $teacher->id }}" data-teacher-option data-teacher-id="{{ $teacher->id }}" data-teacher-label="{{ $teacher->name }}{{ $teacher->nip ? ' · '.$teacher->nip : '' }}" class="block w-full rounded-lg px-3 py-2.5 text-left transition hover:bg-emerald-50 focus:bg-emerald-50 focus:outline-none">
+                            <span class="block text-sm font-semibold text-gray-800">{{ $teacher->name }}</span>
+                            <span class="mt-0.5 block text-xs text-gray-500">{{ $teacher->nip }}</span>
+                        </button>
                     @endforeach
-                </select>
+                    <p id="manual-teacher-no-results" class="hidden px-3 py-3 text-sm text-gray-500">Guru tidak ditemukan.</p>
+                </div>
+                <p class="mt-1.5 text-xs text-gray-500">Hasil pencarian muncul saat Anda mengetik.</p>
                 @error('teacher_id')
                     <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                 @enderror
@@ -250,6 +257,135 @@
 </div>
 
 <script>
+    const manualTeacherSearch = document.getElementById('manual-teacher-search');
+    const manualTeacherInput = document.getElementById('manual-teacher-search-input');
+    const manualTeacherId = document.getElementById('manual-teacher-id');
+    const manualTeacherOptions = document.getElementById('manual-teacher-options');
+
+    if (manualTeacherSearch && manualTeacherInput && manualTeacherId && manualTeacherOptions) {
+        const teacherOptionButtons = Array.from(manualTeacherOptions.querySelectorAll('[data-teacher-option]'));
+        const teacherSearchHint = document.getElementById('manual-teacher-search-hint');
+        const noTeacherResults = document.getElementById('manual-teacher-no-results');
+        let activeTeacherOption = -1;
+
+        const visibleTeacherOptions = () => teacherOptionButtons.filter((option) => !option.hidden);
+
+        const closeTeacherOptions = () => {
+            manualTeacherOptions.classList.add('hidden');
+            manualTeacherInput.setAttribute('aria-expanded', 'false');
+            manualTeacherInput.removeAttribute('aria-activedescendant');
+            activeTeacherOption = -1;
+        };
+
+        const filterTeacherOptions = (clearSelection = true) => {
+            const searchTerm = manualTeacherInput.value.trim().toLocaleLowerCase();
+            let visibleCount = 0;
+
+            if (clearSelection) {
+                manualTeacherId.value = '';
+            }
+            manualTeacherInput.setCustomValidity('');
+
+            teacherOptionButtons.forEach((option) => {
+                const searchContent = option.dataset.teacherLabel.toLocaleLowerCase();
+                const isHidden = searchTerm === '' || !searchContent.includes(searchTerm);
+                option.hidden = isHidden;
+                option.classList.toggle('hidden', isHidden);
+                option.setAttribute('aria-selected', 'false');
+                option.classList.remove('bg-emerald-50');
+
+                if (!option.hidden) {
+                    visibleCount++;
+                }
+            });
+
+            teacherSearchHint.classList.toggle('hidden', searchTerm !== '');
+            noTeacherResults.classList.toggle('hidden', searchTerm === '' || visibleCount !== 0);
+            manualTeacherOptions.classList.remove('hidden');
+            manualTeacherInput.setAttribute('aria-expanded', 'true');
+            manualTeacherInput.removeAttribute('aria-activedescendant');
+            activeTeacherOption = -1;
+        };
+
+        const chooseTeacher = (option) => {
+            manualTeacherId.value = option.dataset.teacherId;
+            manualTeacherInput.value = option.dataset.teacherLabel;
+            manualTeacherInput.setCustomValidity('');
+            closeTeacherOptions();
+        };
+
+        manualTeacherInput.addEventListener('focus', () => filterTeacherOptions(false));
+        manualTeacherInput.addEventListener('input', filterTeacherOptions);
+
+        manualTeacherInput.addEventListener('keydown', (event) => {
+            const visibleOptions = visibleTeacherOptions();
+
+            if (event.key === 'Escape') {
+                closeTeacherOptions();
+                return;
+            }
+
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (visibleOptions.length === 0) {
+                    return;
+                }
+
+                manualTeacherOptions.classList.remove('hidden');
+                manualTeacherInput.setAttribute('aria-expanded', 'true');
+                const direction = event.key === 'ArrowDown' ? 1 : -1;
+                activeTeacherOption = activeTeacherOption === -1
+                    ? (direction === 1 ? 0 : visibleOptions.length - 1)
+                    : (activeTeacherOption + direction + visibleOptions.length) % visibleOptions.length;
+
+                visibleOptions.forEach((option, index) => {
+                    const isActive = index === activeTeacherOption;
+                    option.setAttribute('aria-selected', String(isActive));
+                    option.classList.toggle('bg-emerald-50', isActive);
+                });
+
+                const activeOption = visibleOptions[activeTeacherOption];
+                if (activeOption) {
+                    manualTeacherInput.setAttribute('aria-activedescendant', activeOption.id);
+                    activeOption.scrollIntoView({ block: 'nearest' });
+                }
+                return;
+            }
+
+            if (event.key === 'Enter' && manualTeacherInput.getAttribute('aria-expanded') !== 'false') {
+                const activeOption = visibleOptions[activeTeacherOption] ?? (visibleOptions.length === 1 ? visibleOptions[0] : null);
+                if (activeOption) {
+                    event.preventDefault();
+                    chooseTeacher(activeOption);
+                }
+            }
+        });
+
+        teacherOptionButtons.forEach((option) => {
+            option.addEventListener('mousedown', (event) => event.preventDefault());
+            option.addEventListener('click', () => chooseTeacher(option));
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!manualTeacherSearch.contains(event.target)) {
+                closeTeacherOptions();
+            }
+        });
+
+        const previouslySelectedTeacher = teacherOptionButtons.find((option) => option.dataset.teacherId === manualTeacherId.value);
+        if (previouslySelectedTeacher) {
+            manualTeacherInput.value = previouslySelectedTeacher.dataset.teacherLabel;
+        }
+
+        manualTeacherSearch.closest('form').addEventListener('submit', (event) => {
+            if (!manualTeacherId.value) {
+                event.preventDefault();
+                manualTeacherInput.setCustomValidity('Pilih guru dari hasil pencarian.');
+                manualTeacherInput.reportValidity();
+            }
+        });
+    }
+
     let isLiveActive = true;
     let refreshTimer = null;
     const isToday = '{{ $date }}' === '{{ \Carbon\Carbon::today('Asia/Jakarta')->toDateString() }}';
@@ -259,7 +395,7 @@
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
             // Hanya reload jika user tidak sedang menginput form
-            if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+            if (!manualTeacherSearch?.contains(document.activeElement) && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
                 window.location.reload();
             } else {
                 scheduleRefresh();

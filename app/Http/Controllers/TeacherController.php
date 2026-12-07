@@ -189,6 +189,10 @@ class TeacherController extends Controller
         }
 
         $teachers = $query->orderBy('name')->get();
+        $manualTeachers = Teacher::query()
+            ->select(['id', 'name', 'nip'])
+            ->orderBy('name')
+            ->get();
 
         $totalTeachers = Teacher::count();
         $registeredFpCount = Teacher::where(function ($q) {
@@ -244,6 +248,7 @@ class TeacherController extends Controller
 
         return view('teachers.ceremony', compact(
             'teachers',
+            'manualTeachers',
             'date',
             'statusFilter',
             'selectedCategory',
